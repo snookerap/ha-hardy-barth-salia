@@ -1,18 +1,19 @@
 # Hardy Barth Salia for Home Assistant
 
-Read-only, local integration for **Hardy Barth / eCharge Salia wallboxes** and the **eCB1 smart meter**.
-No cloud, no login, nothing is ever written to the devices.
+Local integration for **Hardy Barth / eCharge Salia wallboxes** and the **eCB1 smart meter**. No cloud.
+**Read-only by default**; control (pause charging, charge mode) is optional and opt-in, see
+[Control](#control-030-opt-in-off-by-default). On Salia firmware 2.5.x, writing needs the box's
+username/password.
 
-> **Status: 0.1.0, early.** Developed against one Salia wallbox pair (Salia software 2.2.0) and one eCB1
-> (firmware 1.72). The device interfaces are **undocumented** and may change with firmware updates.
-> Other Hardy Barth models are untested. The Home Assistant part (config flow, entities) has not yet been
-> run on a live Home Assistant; the parsing of the device responses is covered by tests with real,
-> sanitised captures.
+> **Status: 0.4.2.** In use with two Salia wallboxes on software 2.5.1 and one eCB1 (firmware 1.72)
+> in a running Home Assistant. The device interfaces are **undocumented** and may change with firmware
+> updates. Other Hardy Barth models are untested. Response parsing and the choice of write path are
+> covered by tests with real, sanitised captures.
 
 ## Why
 
-Wallboxes are normally controlled by an energy manager such as evcc. This integration only **observes**, so it
-does not interfere. Its main use is diagnosing why a box charges slower than requested: the box's own overcurrent
+Wallboxes are normally controlled by an energy manager such as evcc. By default this integration only **observes**, so
+it does not interfere. Its main use is diagnosing why a box charges slower than requested: the box's own overcurrent
 protection (via the eCB1 mains meter) can limit the current independently of the energy manager.
 
 ## What you get
@@ -22,12 +23,15 @@ protection (via the eCB1 mains meter) can limit the current independently of the
 | Entity | Meaning |
 |---|---|
 | Mains current L1-L3, mains power | What the box sees on the mains meter (negative power = grid import) |
-| Internal current limit | The limit the **box itself** applies (`intctrl_limit`) |
+| Internal current limit | The limit the **box itself** applies (`intctrl_limit`). On software 2.5.1 it permanently shows 6 A, even while charging at full current, so it is **not** a throttling indicator there |
 | External current limit | The limit set from outside, e.g. by evcc (`extctrl_limit`) |
 | Offered current, grid/physical current limit | Current offered to the vehicle and configured caps |
 | Control pilot state, charging, vehicle connected | A-F state of the charging connection |
 | Energy imported, voltages L1-L3 | From the built-in meter (voltages disabled by default) |
 | Charge mode, uptime | Diagnostics |
+
+To detect throttling, compare the **offered current (sum of the phases)** with the **external current
+limit × active phases**: a box that charges clearly below that for a while is limiting on its own.
 
 **eCB1 meter** (`GET /?get=jdata`, polled every 5 s; the device's own web UI polls it every second)
 
@@ -54,14 +58,17 @@ meter reading, configured main fuse.
 python -m pytest tests
 ```
 
-The tests only exercise the response parser (`api.py`) and do not need Home Assistant.
+The tests cover the response parser and the choice of write path by firmware (`api.py`) and do not
+need Home Assistant.
 
 ## Deutsch
 
-Lesende, lokale Integration für Hardy-Barth-/eCharge-**Salia-Wallboxen** und den **eCB1-Zähler**. Sie
-schreibt nichts auf die Geräte. Sinn: nachvollziehen, warum eine Box langsamer lädt als vom
+Lokale Integration für Hardy-Barth-/eCharge-**Salia-Wallboxen** und den **eCB1-Zähler**.
+Standardmäßig nur lesend; eine Steuerung (Ladepause, Lademodus) lässt sich optional in den Optionen
+erlauben. Ab Firmware 2.5.x braucht das Schreiben Benutzer und Passwort der Box. Sinn: nachvollziehen, warum eine Box langsamer lädt als vom
 Energiemanager (z. B. evcc) vorgegeben, etwa wegen des eigenen Überstromschutzes der Box
-(`Interne Strombegrenzung` vs. `Externe Strombegrenzung`). Die Schnittstellen der Geräte sind
+(angebotener Strom vs. `Externe Strombegrenzung` × aktive Phasen; die `Interne Strombegrenzung`
+zeigt unter 2.5.1 dauerhaft 6 A und taugt dort nicht als Drossel-Anzeige). Die Schnittstellen der Geräte sind
 undokumentiert; getestet nur mit den oben genannten Geräten. Installation per HACS als
 benutzerdefiniertes Repository.
 
@@ -90,8 +97,11 @@ charge controller (e.g. evcc) so two systems do not fight over it.
 
 Warnings: firmware < 2.3.81 accepts writes without any login, so anyone on your LAN can control
 the box. evcc requires charge mode `manual`; changing it can break evcc control. Resuming via
-`pausecharging = "0"` is not in the vendor docs; it was verified on Salia software 2.2.0 (pause on/off with read-back, no car charging). The read-back
-tells you if your box ignores it. The charge mode select has not been tested on real hardware yet.
+`pausecharging = "0"` is not in the vendor docs. Pause on/off (`pausecharging` 1/0) with read-back
+was verified, without a car charging, on Salia software 2.2.0 (`PUT /api/`) and on 2026-12-13 on 2.5.1
+(`POST /save_mqtt.php` with Basic auth). Once the box dropped the connection ("Server disconnected");
+a second attempt worked. The read-back tells you if your box ignores a write. The charge mode select
+has not been tested on real hardware yet.
 
 ## Credentials and firmware 2.5.x (0.4.0, write path 0.4.2)
 
