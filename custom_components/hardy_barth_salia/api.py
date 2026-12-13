@@ -5,8 +5,8 @@ Both devices expose an undocumented, unauthenticated local HTTP interface:
 * Salia wallbox:  ``GET /api/``      (device info)  and ``GET /api/secc`` (state)
 * eCB1 meter:     ``GET /?get=jdata`` (the data the device's own web UI polls)
 
-Reading is the default. The only write path is ``async_wallbox_write`` (``PUT /api/``),
-which is only used by the optional control entities that are disabled unless the user
+Reading is the default. The only write path is ``async_wallbox_write`` (``POST /save_mqtt.php``
+from firmware 2.3.64, ``PUT /api/`` below), which is only used by the optional control entities that are disabled unless the user
 explicitly enables "Allow control" in the integration options.
 """
 from __future__ import annotations
@@ -36,26 +36,88 @@ async def _get_json(
         raise SaliaError(str(err)) from err
 
 
+# Firmware from which writes go to /save_mqtt.php (same threshold as evcc's Salia charger).
+SAVE_MQTT_MIN_FIRMWARE = (2, 3, 64)
+
+
+def parse_version(value: Any) -> tuple[int, ...] | None:
+    """"2.5.1" -> (2, 5, 1); tolerates a leading "v" and suffixes ("2.3.64-rc1"). None if unknown."""
+    if not isinstance(value, str):
+        return None
+    parts: list[int] = []
+    for piece in value.strip().lstrip("vV").split("."):
+        digits = ""
+        for char in piece:
+            if not char.isdigit():
+                break
+            digits += char
+        if not digits:
+            break
+        parts.append(int(digits))
+        if len(digits) != len(piece):
+            break
+    return tuple(parts) or None
+
+
+def uses_save_mqtt(firmware: str | None) -> bool:
+    """True for firmware >= 2.3.64 and for unknown firmware (then PUT /api/ is the 404 fallback)."""
+    version = parse_version(firmware)
+    if version is None:
+        return True
+    width = max(len(version), len(SAVE_MQTT_MIN_FIRMWARE))
+    pad = lambda v: v + (0,) * (width - len(v))  # noqa: E731
+    return pad(version) >= pad(SAVE_MQTT_MIN_FIRMWARE)
+
+
+async def _send_write(
+    session: aiohttp.ClientSession,
+    method: str,
+    url: str,
+    payload: dict[str, str],
+    auth: aiohttp.BasicAuth | None,
+) -> Any:
+    request = session.post if method == "POST" else session.put
+    async with request(
+        url,
+        json=payload,
+        auth=auth,
+        timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+    ) as resp:
+        resp.raise_for_status()
+        return await resp.json(content_type=None)
+
+
 async def async_wallbox_write(
     session: aiohttp.ClientSession,
     host: str,
     payload: dict[str, str],
     auth: aiohttp.BasicAuth | None = None,
+    firmware: str | None = None,
 ) -> None:
-    """Write topics via ``PUT /api/`` (values are strings; firmware < 2.3.81 needs no key).
+    """Write topics (values are strings) like evcc does.
+
+    * firmware >= 2.3.64: ``POST /save_mqtt.php`` (2.5.x rejects ``PUT /api/`` with 401, even
+      with Basic auth)
+    * older firmware: ``PUT /api/``
+    * unknown firmware: ``POST /save_mqtt.php``, once falling back to ``PUT /api/`` on 404
 
     The device answers ``{"result": "ok"}`` even for ignored/unknown topics, so callers must
     read the value back to verify it took effect.
     """
+    save_mqtt = uses_save_mqtt(firmware)
+    fallback = save_mqtt and parse_version(firmware) is None
     try:
-        async with session.put(
-            f"http://{host}/api/",
-            json=payload,
-            auth=auth,
-            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-        ) as resp:
-            resp.raise_for_status()
-            answer = await resp.json(content_type=None)
+        if save_mqtt:
+            try:
+                answer = await _send_write(
+                    session, "POST", f"http://{host}/save_mqtt.php", payload, auth
+                )
+            except aiohttp.ClientResponseError as err:
+                if not (fallback and err.status == 404):
+                    raise
+                answer = await _send_write(session, "PUT", f"http://{host}/api/", payload, auth)
+        else:
+            answer = await _send_write(session, "PUT", f"http://{host}/api/", payload, auth)
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         raise SaliaError(str(err)) from err
     if not isinstance(answer, dict) or answer.get("result") != "ok":

@@ -81,43 +81,118 @@ def test_ecb1_extended():
     assert d["memory_free"] == 61
 
 
-def test_write_payload_and_rejection():
+class _Resp:
+    def __init__(self, answer, status=200):
+        self.answer, self.status = answer, status
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+    def raise_for_status(self):
+        if self.status >= 400:
+            import aiohttp
+
+            raise aiohttp.ClientResponseError(None, (), status=self.status)
+
+    async def json(self, content_type=None):
+        return self.answer
+
+
+class _Session:
+    """Dummy aiohttp session: records (method, url, json); per-URL HTTP status."""
+
+    def __init__(self, answer, status=None):
+        self.answer, self.status, self.calls = answer, status or {}, []
+
+    def _req(self, method, url, json):
+        self.calls.append((method, url, json))
+        return _Resp(self.answer, self.status.get(url, 200))
+
+    def put(self, url, json=None, auth=None, timeout=None):
+        return self._req("PUT", url, json)
+
+    def post(self, url, json=None, auth=None, timeout=None):
+        return self._req("POST", url, json)
+
+
+def _write(session, firmware, payload=None):
     import asyncio
 
-    class Resp:
-        def __init__(self, answer):
-            self.answer = answer
+    asyncio.run(
+        api.async_wallbox_write(
+            session, "1.2.3.4", payload or {"salia/pausecharging": "1"}, firmware=firmware
+        )
+    )
 
-        async def __aenter__(self):
-            return self
 
-        async def __aexit__(self, *a):
-            return False
+PUT_API = ("PUT", "http://1.2.3.4/api/", {"salia/pausecharging": "1"})
+POST_MQTT = ("POST", "http://1.2.3.4/save_mqtt.php", {"salia/pausecharging": "1"})
 
-        def raise_for_status(self):
-            pass
 
-        async def json(self, content_type=None):
-            return self.answer
-
-    class Session:
-        def __init__(self, answer):
-            self.answer, self.calls = answer, []
-
-        def put(self, url, json=None, auth=None, timeout=None):
-            self.calls.append((url, json))
-            return Resp(self.answer)
-
-    ok = Session({"result": "ok"})
-    asyncio.run(api.async_wallbox_write(ok, "1.2.3.4", {"salia/pausecharging": "1"}))
-    assert ok.calls == [("http://1.2.3.4/api/", {"salia/pausecharging": "1"})]
-    bad = Session({"error": 1, "result": "no valid JSON string"})
+def test_write_payload_and_rejection():
+    ok = _Session({"result": "ok"})
+    _write(ok, "2.2.0")
+    assert ok.calls == [PUT_API]
+    bad = _Session({"error": 1, "result": "no valid JSON string"})
     try:
-        asyncio.run(api.async_wallbox_write(bad, "1.2.3.4", {}))
+        _write(bad, "2.2.0", {})
     except api.SaliaError:
         pass
     else:
         raise AssertionError("rejection not raised")
+
+
+def test_version_compare():
+    assert api.parse_version("2.5.1") == (2, 5, 1)
+    assert api.parse_version("v2.3.64-rc1") == (2, 3, 64)
+    assert api.parse_version(None) is None
+    assert api.parse_version("unknown") is None
+    assert api.uses_save_mqtt("2.3.64")
+    assert api.uses_save_mqtt("2.5.1")
+    assert api.uses_save_mqtt("2.10.0")  # numeric, not string comparison
+    assert api.uses_save_mqtt("3")
+    assert not api.uses_save_mqtt("2.3.63")
+    assert not api.uses_save_mqtt("2.2.0")
+    assert not api.uses_save_mqtt("2.3.9")
+    assert api.uses_save_mqtt(None)  # unknown -> new path (with 404 fallback)
+
+
+def test_write_path_by_firmware():
+    new = _Session({"result": "ok"})
+    _write(new, "2.5.1")
+    assert new.calls == [POST_MQTT]
+    unknown = _Session({"result": "ok"})
+    _write(unknown, None)
+    assert unknown.calls == [POST_MQTT]
+
+
+def test_write_unknown_firmware_falls_back_once_on_404():
+    s = _Session({"result": "ok"}, {"http://1.2.3.4/save_mqtt.php": 404})
+    _write(s, None)
+    assert s.calls == [POST_MQTT, PUT_API]
+
+
+def test_write_known_new_firmware_no_fallback():
+    for status in (404, 401):
+        s = _Session({"result": "ok"}, {"http://1.2.3.4/save_mqtt.php": status})
+        try:
+            _write(s, "2.5.1")
+        except api.SaliaError:
+            pass
+        else:
+            raise AssertionError("error not raised")
+        assert s.calls == [POST_MQTT]
+    s = _Session({"result": "ok"}, {"http://1.2.3.4/save_mqtt.php": 401})
+    try:
+        _write(s, None)
+    except api.SaliaError:
+        pass
+    else:
+        raise AssertionError("401 must not fall back")
+    assert s.calls == [POST_MQTT]
 
 
 def test_missing_fields_are_unknown_and_currents_in_amps():

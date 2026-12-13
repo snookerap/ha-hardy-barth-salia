@@ -76,7 +76,13 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         """Write to the wallbox, then read back and fail loudly if it did not take effect."""
         try:
-            await async_wallbox_write(self._session, self.host, payload, self._auth)
+            await async_wallbox_write(
+                self._session,
+                self.host,
+                payload,
+                self._auth,
+                firmware=self.device.get("software_version"),
+            )
         except SaliaError as err:
             raise HomeAssistantError(f"Write to {self.host} failed: {err}") from err
         await asyncio.sleep(CONTROL_VERIFY_DELAY)

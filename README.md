@@ -82,7 +82,8 @@ entities that are disabled and can be enabled in the entity settings. Scaling of
 
 Settings → Devices & Services → the wallbox → **Configure** → "Allow control". Only then are
 two entities created per wallbox: a **pause charging** switch and a **charge mode** select
-(`eco` / `power` / `manual`). Writes use `PUT /api/` (vendor-documented Salia REST API) and are
+(`eco` / `power` / `manual`). Writes go to `POST /save_mqtt.php` on firmware ≥ 2.3.64 (as evcc does) and to `PUT /api/`
+(vendor-documented Salia REST API) on older firmware; they are
 verified by reading the value back; a mismatch raises an error because the device answers `ok`
 even for ignored topics. There is deliberately **no current-limit entity**: keep that to your
 charge controller (e.g. evcc) so two systems do not fight over it.
@@ -92,12 +93,13 @@ the box. evcc requires charge mode `manual`; changing it can break evcc control.
 `pausecharging = "0"` is not in the vendor docs; it was verified on Salia software 2.2.0 (pause on/off with read-back, no car charging). The read-back
 tells you if your box ignores it. The charge mode select has not been tested on real hardware yet.
 
-## Credentials and firmware 2.5.x (0.4.0)
+## Credentials and firmware 2.5.x (0.4.0, write path 0.4.2)
 
-Newer Salia firmware (observed on 2.5.1) can answer **401 Unauthorized** to write requests (evcc
-reported this after the update until it was given the box's user/password). If your box needs it,
-enter the same username/password you use for the box's web interface in the integration options
-(optional, sent as HTTP Basic auth on every request). Reading without credentials still worked on
+On firmware 2.5.x writes **need the box's username/password**: enter the same credentials you use
+for the box's web interface (and in evcc) in the integration options (sent as HTTP Basic auth on
+every request). Since 0.4.2 writes go to `POST /save_mqtt.php` for firmware ≥ 2.3.64, like evcc;
+2.5.1 answers **401 Unauthorized** to `PUT /api/` even with valid credentials. If the firmware
+version is unknown, `/save_mqtt.php` is tried first and `PUT /api/` once on 404. Reading without credentials still worked on
 2.5.1. Fields a box does not report (e.g. `extctrl_limit`/`pausecharging` right after a firmware
 update) now show as *unknown* instead of *unavailable*. Charging meter currents per phase were added
 (raw milliamps, converted to A; disabled by default).
