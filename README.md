@@ -68,3 +68,12 @@ benutzerdefiniertes Repository.
 ## License
 
 MIT
+
+## Extended sensors (0.2.0)
+
+Charging meter (power per phase, frequency, power factor, energy export/total), box health
+(temperature, CPU load, RCD state and last RCD test, emergency stop, plug lock, phase switching,
+load management, firmware/Modbus status) and eCB1 diagnostics (last measurement time, set current,
+free memory/disk, load). Only the most useful ones are enabled by default; the rest are diagnostic
+entities that are disabled and can be enabled in the entity settings. Scaling of some raw values
+(e.g. power factor, RCD state) is derived from observed values and not documented by the vendor.

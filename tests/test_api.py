@@ -61,3 +61,21 @@ def test_bad_payloads():
 def test_missing_values_are_none():
     d = api.parse_wallbox({"port0": {}})
     assert d["mains_power"] is None and d["charging"] is False
+
+
+def test_wallbox_extended():
+    d = api.parse_wallbox(load("wallbox_secc.json"))
+    assert d["frequency"] == 49.99
+    assert d["temperature"] == 39.138
+    assert d["charge_power"] == 0
+    assert d["plug_locked"] is True
+    assert d["emergency_shutdown"] is False
+    assert d["rcd_test_time"].year == 2026
+    assert d["phases_actual"] == 3
+
+
+def test_ecb1_extended():
+    d = api.parse_ecb1(load("ecb1_jdata.json"))
+    assert d["last_update"].year == 2026
+    assert d["set_current"] == 16
+    assert d["memory_free"] == 61

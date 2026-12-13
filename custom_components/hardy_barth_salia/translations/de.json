@@ -111,6 +111,96 @@
       },
       "max_current": {
         "name": "Eingestellter Hausanschluss"
+      },
+      "charge_power": {
+        "name": "Ladeleistung"
+      },
+      "charge_power_l1": {
+        "name": "Ladeleistung L1"
+      },
+      "charge_power_l2": {
+        "name": "Ladeleistung L2"
+      },
+      "charge_power_l3": {
+        "name": "Ladeleistung L3"
+      },
+      "frequency": {
+        "name": "Netzfrequenz"
+      },
+      "power_factor": {
+        "name": "Leistungsfaktor"
+      },
+      "energy_export": {
+        "name": "Energie-Export"
+      },
+      "energy_total": {
+        "name": "Gesamtenergie"
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "temperature_min": {
+        "name": "Temperatur Minimum"
+      },
+      "temperature_max": {
+        "name": "Temperatur Maximum"
+      },
+      "cpu_load": {
+        "name": "CPU-Last"
+      },
+      "rcd_state": {
+        "name": "FI-Zustand (Rohwert)"
+      },
+      "rcd_test_time": {
+        "name": "Letzter FI-Test"
+      },
+      "phases_actual": {
+        "name": "Aktive Phasen"
+      },
+      "phase_switching_status": {
+        "name": "Phasenumschaltung"
+      },
+      "lm_status": {
+        "name": "Lastmanagement"
+      },
+      "firmware_state": {
+        "name": "Firmware-Status"
+      },
+      "modbus_status": {
+        "name": "Modbus-Status"
+      },
+      "status_text": {
+        "name": "Statustext"
+      },
+      "auth_mode": {
+        "name": "Authentifizierung"
+      },
+      "last_update": {
+        "name": "Letzte Messung"
+      },
+      "device_time": {
+        "name": "Gerätezeit"
+      },
+      "set_current": {
+        "name": "Eingestellter Strom"
+      },
+      "scale_current": {
+        "name": "Skalierungsstrom"
+      },
+      "pv_mode": {
+        "name": "PV-Modus"
+      },
+      "ecb_type": {
+        "name": "eCB-Typ"
+      },
+      "load_average": {
+        "name": "Systemlast"
+      },
+      "memory_free": {
+        "name": "Freier Speicher"
+      },
+      "disk_free": {
+        "name": "Freier Plattenspeicher"
       }
     },
     "binary_sensor": {
@@ -119,6 +209,15 @@
       },
       "vehicle_connected": {
         "name": "Fahrzeug verbunden"
+      },
+      "plug_locked": {
+        "name": "Stecker verriegelt"
+      },
+      "emergency_shutdown": {
+        "name": "Not-Aus"
+      },
+      "pause_charging": {
+        "name": "Ladepause"
       }
     }
   }

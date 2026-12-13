@@ -9,6 +9,8 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     EntityCategory,
+    UnitOfFrequency,
+    UnitOfTemperature,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
@@ -96,6 +98,104 @@ WALLBOX_SENSORS: tuple[SensorEntityDescription, ...] = (
     ),
 )
 
+_DIAG = EntityCategory.DIAGNOSTIC
+
+
+def _text(key: str) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    )
+
+
+def _temp(key: str, enabled: bool = False) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=enabled,
+        suggested_display_precision=1,
+    )
+
+
+def _energy(key: str, **kw) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        **kw,
+    )
+
+
+WALLBOX_SENSORS = WALLBOX_SENSORS + (
+    # Charging meter: the power the car really draws (enabled), per phase (off by default).
+    _power("charge_power"),
+    _power("charge_power_l1", entity_registry_enabled_default=False),
+    _power("charge_power_l2", entity_registry_enabled_default=False),
+    _power("charge_power_l3", entity_registry_enabled_default=False),
+    SensorEntityDescription(
+        key="frequency",
+        translation_key="frequency",
+        device_class=SensorDeviceClass.FREQUENCY,
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        entity_registry_enabled_default=False,
+    ),
+    SensorEntityDescription(
+        key="power_factor",
+        translation_key="power_factor",
+        device_class=SensorDeviceClass.POWER_FACTOR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=3,
+        entity_registry_enabled_default=False,
+    ),
+    _energy("energy_export", entity_registry_enabled_default=False),
+    _energy("energy_total", entity_registry_enabled_default=False),
+    _temp("temperature", enabled=True),
+    _temp("temperature_min"),
+    _temp("temperature_max"),
+    SensorEntityDescription(
+        key="cpu_load",
+        translation_key="cpu_load",
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    ),
+    SensorEntityDescription(
+        key="rcd_state",
+        translation_key="rcd_state",
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    ),
+    SensorEntityDescription(
+        key="rcd_test_time",
+        translation_key="rcd_test_time",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    ),
+    SensorEntityDescription(
+        key="phases_actual",
+        translation_key="phases_actual",
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    ),
+    _text("phase_switching_status"),
+    _text("lm_status"),
+    _text("firmware_state"),
+    _text("modbus_status"),
+    _text("status_text"),
+    _text("auth_mode"),
+)
+
 ECB1_SENSORS: tuple[SensorEntityDescription, ...] = (
     _power("power"),
     _power("power_l1"),
@@ -112,6 +212,26 @@ ECB1_SENSORS: tuple[SensorEntityDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     _current("max_current", entity_category=EntityCategory.DIAGNOSTIC),
+    SensorEntityDescription(
+        key="last_update",
+        translation_key="last_update",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=_DIAG,
+    ),
+    SensorEntityDescription(
+        key="device_time",
+        translation_key="device_time",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    ),
+    _current("set_current", entity_category=_DIAG, entity_registry_enabled_default=False),
+    _current("scale_current", entity_category=_DIAG, entity_registry_enabled_default=False),
+    SensorEntityDescription(key="pv_mode", translation_key="pv_mode", entity_category=_DIAG, entity_registry_enabled_default=False),
+    SensorEntityDescription(key="ecb_type", translation_key="ecb_type", entity_category=_DIAG, entity_registry_enabled_default=False),
+    SensorEntityDescription(key="load_average", translation_key="load_average", state_class=SensorStateClass.MEASUREMENT, entity_category=_DIAG, entity_registry_enabled_default=False),
+    SensorEntityDescription(key="memory_free", translation_key="memory_free", state_class=SensorStateClass.MEASUREMENT, entity_category=_DIAG, entity_registry_enabled_default=False),
+    SensorEntityDescription(key="disk_free", translation_key="disk_free", state_class=SensorStateClass.MEASUREMENT, entity_category=_DIAG, entity_registry_enabled_default=False),
 )
 
 

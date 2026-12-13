@@ -9,6 +9,7 @@ Nothing is ever written to the devices.
 """
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
@@ -53,6 +54,17 @@ def _num(value: Any, scale: float = 1.0) -> float | None:
     try:
         return round(float(value) * scale, 4)
     except (TypeError, ValueError):
+        return None
+
+
+def _ts(value: Any) -> datetime | None:
+    """ISO string or unix seconds -> aware datetime; None when missing/invalid."""
+    try:
+        if isinstance(value, str) and not value.strip().lstrip("-").isdigit():
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+        return datetime.fromtimestamp(float(value), tz=UTC)
+    except (TypeError, ValueError, OverflowError, OSError):
         return None
 
 
@@ -102,6 +114,32 @@ def parse_wallbox(secc: dict[str, Any]) -> dict[str, Any]:
         "voltage_l1": _num(_dig(meter, "voltage", "ac", "l1", "actual"), 0.01),
         "voltage_l2": _num(_dig(meter, "voltage", "ac", "l2", "actual"), 0.01),
         "voltage_l3": _num(_dig(meter, "voltage", "ac", "l3", "actual"), 0.01),
+        # Charging meter (Eastron SDM72D): what the car actually draws.
+        "charge_power": _num(_dig(meter, "power", "active_total", "actual")),
+        "charge_power_l1": _num(_dig(meter, "power", "active", "ac", "l1", "actual")),
+        "charge_power_l2": _num(_dig(meter, "power", "active", "ac", "l2", "actual")),
+        "charge_power_l3": _num(_dig(meter, "power", "active", "ac", "l3", "actual")),
+        "power_factor": _num(_dig(meter, "power_factor", "ac", "actual"), 0.001),
+        "frequency": _num(_dig(meter, "mains_frequency", "actual"), 0.001),
+        "energy_export": _num(_dig(meter, "energy", "active_export", "actual"), 0.001),
+        "energy_total": _num(_dig(meter, "energy", "active_total", "actual"), 0.001),
+        # Box health (thermal values are milli-degrees Celsius).
+        "temperature": _num(salia.get("thermal"), 0.001),
+        "temperature_min": _num(salia.get("thermalmin"), 0.001),
+        "temperature_max": _num(salia.get("thermalmax"), 0.001),
+        "cpu_load": _num(salia.get("load")),
+        "rcd_state": _num(_dig(port, "rcd", "state", "actual")),
+        "rcd_test_time": _ts(_dig(port, "rcd", "test", "timestamp")),
+        "emergency_shutdown": port.get("emergency_shutdown") == "1",
+        "plug_locked": _dig(ci, "charge", "plug", "status") == "locked",
+        "pause_charging": salia.get("pausecharging") == "1",
+        "phase_switching_status": _dig(salia, "phase_switching", "status"),
+        "phases_actual": _num(_dig(salia, "phase_switching", "actual")),
+        "lm_status": _dig(salia, "LM", "internal", "status"),
+        "firmware_state": salia.get("firmwarestate"),
+        "modbus_status": _dig(salia, "modbus", "status"),
+        "status_text": salia.get("status"),
+        "auth_mode": salia.get("authmode"),
     }
 
 
@@ -119,5 +157,14 @@ def parse_ecb1(jdata: dict[str, Any]) -> dict[str, Any]:
         "current_l3": _num(jdata.get("l3am")),
         "energy": _num(jdata.get("lgwbc")),
         "max_current": _num(jdata.get("maxampsupply")),
+        "last_update": _ts(jdata.get("tstmp_energy")),
+        "device_time": _ts(jdata.get("time")),
+        "set_current": _num(jdata.get("manamp")),
+        "scale_current": _num(jdata.get("maxampscale")),
+        "pv_mode": _num(jdata.get("pvmode")),
+        "ecb_type": _num(jdata.get("ecbtype")),
+        "load_average": _num(jdata.get("loadavg")),
+        "memory_free": _num(jdata.get("memfree")),
+        "disk_free": _num(jdata.get("diskfree")),
         "name": jdata.get("socket0_name"),
     }

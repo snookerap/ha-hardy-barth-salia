@@ -111,6 +111,96 @@
       },
       "max_current": {
         "name": "Configured main fuse"
+      },
+      "charge_power": {
+        "name": "Charging power"
+      },
+      "charge_power_l1": {
+        "name": "Charging power L1"
+      },
+      "charge_power_l2": {
+        "name": "Charging power L2"
+      },
+      "charge_power_l3": {
+        "name": "Charging power L3"
+      },
+      "frequency": {
+        "name": "Grid frequency"
+      },
+      "power_factor": {
+        "name": "Power factor"
+      },
+      "energy_export": {
+        "name": "Energy export"
+      },
+      "energy_total": {
+        "name": "Total energy"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "temperature_min": {
+        "name": "Temperature minimum"
+      },
+      "temperature_max": {
+        "name": "Temperature maximum"
+      },
+      "cpu_load": {
+        "name": "CPU load"
+      },
+      "rcd_state": {
+        "name": "RCD state (raw)"
+      },
+      "rcd_test_time": {
+        "name": "Last RCD test"
+      },
+      "phases_actual": {
+        "name": "Active phases"
+      },
+      "phase_switching_status": {
+        "name": "Phase switching"
+      },
+      "lm_status": {
+        "name": "Load management"
+      },
+      "firmware_state": {
+        "name": "Firmware state"
+      },
+      "modbus_status": {
+        "name": "Modbus status"
+      },
+      "status_text": {
+        "name": "Status text"
+      },
+      "auth_mode": {
+        "name": "Authentication mode"
+      },
+      "last_update": {
+        "name": "Last measurement"
+      },
+      "device_time": {
+        "name": "Device time"
+      },
+      "set_current": {
+        "name": "Set current"
+      },
+      "scale_current": {
+        "name": "Scale current"
+      },
+      "pv_mode": {
+        "name": "PV mode"
+      },
+      "ecb_type": {
+        "name": "eCB type"
+      },
+      "load_average": {
+        "name": "Load average"
+      },
+      "memory_free": {
+        "name": "Free memory"
+      },
+      "disk_free": {
+        "name": "Free disk space"
       }
     },
     "binary_sensor": {
@@ -119,6 +209,15 @@
       },
       "vehicle_connected": {
         "name": "Vehicle connected"
+      },
+      "plug_locked": {
+        "name": "Plug locked"
+      },
+      "emergency_shutdown": {
+        "name": "Emergency shutdown"
+      },
+      "pause_charging": {
+        "name": "Charging paused"
       }
     }
   }
