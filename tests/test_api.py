@@ -130,3 +130,9 @@ def test_missing_fields_are_unknown_and_currents_in_amps():
     assert d["pause_charging"] is None
     assert d["external_limit"] is None
     assert d["charge_current_l1"] == 0.043
+
+
+def test_charge_power_is_tenth_of_watt():
+    data = load("wallbox_secc.json")
+    data["port0"]["metering"]["power"]["active_total"]["actual"] = "106726"
+    assert api.parse_wallbox(data)["charge_power"] == 10672.6

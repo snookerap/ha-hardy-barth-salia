@@ -156,10 +156,11 @@ def parse_wallbox(secc: dict[str, Any]) -> dict[str, Any]:
         "voltage_l2": _num(_dig(meter, "voltage", "ac", "l2", "actual"), 0.01),
         "voltage_l3": _num(_dig(meter, "voltage", "ac", "l3", "actual"), 0.01),
         # Charging meter (Eastron SDM72D): what the car actually draws.
-        "charge_power": _num(_dig(meter, "power", "active_total", "actual")),
-        "charge_power_l1": _num(_dig(meter, "power", "active", "ac", "l1", "actual")),
-        "charge_power_l2": _num(_dig(meter, "power", "active", "ac", "l2", "actual")),
-        "charge_power_l3": _num(_dig(meter, "power", "active", "ac", "l3", "actual")),
+        # Power is reported in 1/10 W (verified: 106726 raw = 10.67 kW at 3 x 16 A), current in mA.
+        "charge_power": _num(_dig(meter, "power", "active_total", "actual"), 0.1),
+        "charge_power_l1": _num(_dig(meter, "power", "active", "ac", "l1", "actual"), 0.1),
+        "charge_power_l2": _num(_dig(meter, "power", "active", "ac", "l2", "actual"), 0.1),
+        "charge_power_l3": _num(_dig(meter, "power", "active", "ac", "l3", "actual"), 0.1),
         "charge_current_l1": _num(_dig(meter, "current", "ac", "l1", "actual"), 0.001),
         "charge_current_l2": _num(_dig(meter, "current", "ac", "l2", "actual"), 0.001),
         "charge_current_l3": _num(_dig(meter, "current", "ac", "l3", "actual"), 0.001),
