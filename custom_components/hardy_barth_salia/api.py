@@ -1,0 +1,123 @@
+"""Minimal read-only client for Hardy Barth (eCharge) Salia wallboxes and eCB1 meters.
+
+Both devices expose an undocumented, unauthenticated local HTTP interface:
+
+* Salia wallbox:  ``GET /api/``      (device info)  and ``GET /api/secc`` (state)
+* eCB1 meter:     ``GET /?get=jdata`` (the data the device's own web UI polls)
+
+Nothing is ever written to the devices.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import aiohttp
+
+from .const import REQUEST_TIMEOUT
+
+
+class SaliaError(Exception):
+    """Raised when a device cannot be reached or answers unexpectedly."""
+
+
+async def _get_json(session: aiohttp.ClientSession, url: str) -> Any:
+    try:
+        async with session.get(
+            url, timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        raise SaliaError(str(err)) from err
+
+
+async def async_wallbox_device(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
+    """Return the ``device`` block (model, serial, firmware) of a wallbox."""
+    data = await _get_json(session, f"http://{host}/api/")
+    device = data.get("device") if isinstance(data, dict) else None
+    if not isinstance(device, dict) or "serial" not in device:
+        raise SaliaError("not a Salia wallbox")
+    return device
+
+
+async def async_wallbox_state(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
+    return parse_wallbox(await _get_json(session, f"http://{host}/api/secc"))
+
+
+async def async_ecb1_state(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
+    return parse_ecb1(await _get_json(session, f"http://{host}/?get=jdata"))
+
+
+def _num(value: Any, scale: float = 1.0) -> float | None:
+    """Convert the device's string/number values; None when missing or invalid."""
+    try:
+        return round(float(value) * scale, 4)
+    except (TypeError, ValueError):
+        return None
+
+
+def _dig(data: Any, *path: str) -> Any:
+    for key in path:
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
+def parse_wallbox(secc: dict[str, Any]) -> dict[str, Any]:
+    """Flatten ``/api/secc`` into the values the integration exposes."""
+    try:
+        port = secc["port0"]
+    except (KeyError, TypeError) as err:
+        raise SaliaError("unexpected /api/secc payload") from err
+    salia = port.get("salia", {})
+    ci = port.get("ci", {})
+    meter = port.get("metering") or {}
+    return {
+        # What the box sees on the mains meter (eCB1). Negative = grid import.
+        "mains_power": _num(salia.get("mains")),
+        "mains_l1_current": _num(salia.get("mains_l1_current")),
+        "mains_l2_current": _num(salia.get("mains_l2_current")),
+        "mains_l3_current": _num(salia.get("mains_l3_current")),
+        "mains_l1_power": _num(salia.get("mains_l1_power")),
+        "mains_l2_power": _num(salia.get("mains_l2_power")),
+        "mains_l3_power": _num(salia.get("mains_l3_power")),
+        # Current limits (A). intctrl = box internal, extctrl = external (e.g. evcc).
+        "internal_limit": _num(salia.get("intctrl_limit")),
+        "external_limit": _num(salia.get("extctrl_limit")),
+        "grid_current_limit": _num(_dig(ci, "evse", "basic", "grid_current_limit", "actual")),
+        "physical_current_limit": _num(_dig(ci, "evse", "basic", "physical_current_limit")),
+        "offered_current": _num(_dig(ci, "evse", "basic", "current", "offered")),
+        "charge_mode": salia.get("chargemode"),
+        "cp_state": _dig(ci, "charge", "cp", "status"),
+        "plug_state": _dig(ci, "charge", "plug", "status"),
+        "contactor_state": _dig(ci, "charge", "contactor", "status"),
+        "charging": port.get("charging") == "1",
+        "vehicle_connected": port.get("ev_present") == "1",
+        "phases": _num(_dig(ci, "evse", "basic", "phase_count")),
+        "heartbeat": salia.get("heartbeat"),
+        "uptime": salia.get("uptime"),
+        # Wh -> kWh, 1/100 V -> V (values verified against the device's own display).
+        "energy_import": _num(_dig(meter, "energy", "active_import", "actual"), 0.001),
+        "voltage_l1": _num(_dig(meter, "voltage", "ac", "l1", "actual"), 0.01),
+        "voltage_l2": _num(_dig(meter, "voltage", "ac", "l2", "actual"), 0.01),
+        "voltage_l3": _num(_dig(meter, "voltage", "ac", "l3", "actual"), 0.01),
+    }
+
+
+def parse_ecb1(jdata: dict[str, Any]) -> dict[str, Any]:
+    """Flatten the eCB1 ``?get=jdata`` payload. Power sign as reported (negative = import)."""
+    if not isinstance(jdata, dict) or "lgwb" not in jdata:
+        raise SaliaError("not an eCB1 payload")
+    return {
+        "power": _num(jdata.get("lgwb")),
+        "power_l1": _num(jdata.get("l1wb")),
+        "power_l2": _num(jdata.get("l2wb")),
+        "power_l3": _num(jdata.get("l3wb")),
+        "current_l1": _num(jdata.get("l1am")),
+        "current_l2": _num(jdata.get("l2am")),
+        "current_l3": _num(jdata.get("l3am")),
+        "energy": _num(jdata.get("lgwbc")),
+        "max_current": _num(jdata.get("maxampsupply")),
+        "name": jdata.get("socket0_name"),
+    }

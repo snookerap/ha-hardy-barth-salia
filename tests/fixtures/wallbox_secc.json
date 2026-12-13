@@ -1,0 +1,239 @@
+{
+ "port0": {
+  "salia": {
+   "chargemode": "manual",
+   "keyswitch": "0",
+   "heartbeat": "alive",
+   "rotaryenc": "16_A,_phase_count_3",
+   "mem": "334796",
+   "uptime": "21:53",
+   "thermal": "39138",
+   "load": "0.27",
+   "thermalmax": "51558",
+   "thermalmin": "37896",
+   "mains": "-1666.9",
+   "mains_l1_current": "5.966",
+   "mains_l2_current": "1.919",
+   "mains_l3_current": "1.873",
+   "mains_l1_power": "-969.2",
+   "mains_l2_power": "-341.5",
+   "mains_l3_power": "-356.2",
+   "modbus": {
+    "status": "running"
+   },
+   "socketminamp": "6",
+   "socketmaxamp": "16",
+   "LM": {
+    "internal": {
+     "status": "internal lm not activated"
+    }
+   },
+   "phase_switching": {
+    "actual": "3",
+    "status": "idle",
+    "duration": "20",
+    "delay": "30"
+   },
+   "intctrl_limit": "16",
+   "chargedata": "-",
+   "ecoplus": "1",
+   "mains_type": "ecb1",
+   "authmode": "free",
+   "tc_enabled": "0",
+   "firmwareprogress": "0",
+   "firmwarestate": "idle",
+   "status": "manual+ con/-/r -/-/- 0(6-16) con;!chg;",
+   "limit_tc": "32",
+   "extctrl_limit": "0",
+   "pausecharging": "1"
+  },
+  "ci": {
+   "evse": {
+    "basic": {
+     "grid_current_limit": {
+      "actual": "16"
+     },
+     "phase_count": "3",
+     "physical_current_limit": "16",
+     "offered_current_limit": "0.0",
+     "current": {
+      "offered": "0.0",
+      "l1": {
+       "offered": "0.0"
+      },
+      "l2": {
+       "offered": "0.0"
+      },
+      "l3": {
+       "offered": "0.0"
+      }
+     },
+     "power": {
+      "offered": "0.0"
+     }
+    },
+    "phase": {
+     "actual": "0"
+    }
+   },
+   "ev": {
+    "soc": {
+     "actual": "-1",
+     "timestamp": "2026-12-12T08:35:33.509Z"
+    }
+   },
+   "charge": {
+    "cp": {
+     "status": "B"
+    },
+    "plug": {
+     "status": "locked"
+    },
+    "contactor": {
+     "status": "opened"
+    },
+    "pwm": {
+     "status": "100.00"
+    }
+   }
+  },
+  "session": {
+   "authorization_status": "0",
+   "authorization_method": "0"
+  },
+  "contactor": {
+   "state": {
+    "hlc_target": "0",
+    "actual": "0",
+    "target": "0"
+   },
+   "error": "0"
+  },
+  "metering": {
+   "meter": {
+    "serialnumber": "REDACTED",
+    "type": "eastron",
+    "name": "Eastron SDM72D-M",
+    "phase_count": "3",
+    "supported_measurands": "Voltage.L1-N,Voltage.L2-N,Voltage.L3-N,Current.Import.L1,Current.Import.L2,Current.Import.L3,Power.Factor,Power.Active.Import,Power.Active.Import.L1,Power.Active.Import.L2,Power.Active.Import.L3,Energy.Active.Import.Register,Energy.Active.Export.Register",
+    "available": "1"
+   },
+   "eichrecht_protocol": "none",
+   "mains_frequency": {
+    "actual": "49990"
+   },
+   "voltage": {
+    "ac": {
+     "l1": {
+      "actual": "23519"
+     },
+     "l2": {
+      "actual": "23682"
+     },
+     "l3": {
+      "actual": "23691"
+     }
+    }
+   },
+   "current": {
+    "ac": {
+     "l1": {
+      "actual": "0"
+     },
+     "l2": {
+      "actual": "0"
+     },
+     "l3": {
+      "actual": "0"
+     }
+    }
+   },
+   "power_factor": {
+    "ac": {
+     "actual": "0"
+    }
+   },
+   "power": {
+    "active_total": {
+     "actual": "0"
+    },
+    "active": {
+     "ac": {
+      "l1": {
+       "actual": "0"
+      },
+      "l2": {
+       "actual": "0"
+      },
+      "l3": {
+       "actual": "0"
+      }
+     }
+    }
+   },
+   "energy": {
+    "active_total": {
+     "actual": "12797847"
+    },
+    "active_import": {
+     "actual": "12795686"
+    },
+    "active_export": {
+     "actual": "2161"
+    }
+   },
+   "timestamp": "2026-12-13T06:29:25.350Z"
+  },
+  "emergency_shutdown": "0",
+  "rcd": {
+   "feedback": {
+    "available": "1"
+   },
+   "state": {
+    "actual": "1"
+   },
+   "test": {
+    "available": "1",
+    "timestamp": "2026-12-12T18:25:25.156Z",
+    "perform": ""
+   },
+   "recloser": {
+    "available": "0"
+   },
+   "error": ""
+  },
+  "rfid": {
+   "available": "0",
+   "authorizereq": ""
+  },
+  "plug_lock": {
+   "state": {
+    "actual": "1",
+    "target": "1"
+   },
+   "error": "0"
+  },
+  "availability": {
+   "actual": "operative"
+  },
+  "cp": {
+   "pwm_state": {
+    "actual": "1"
+   },
+   "state": "B",
+   "duty_cycle": "100.00"
+  },
+  "diode_present": "0",
+  "ev_present": "1",
+  "charging": "0",
+  "cable_current_limit": "-1",
+  "ready_for_slac": "0",
+  "ventilation": {
+   "state": {
+    "actual": "0"
+   },
+   "available": "0"
+  },
+  "charging_stop": "1"
+ }
+}

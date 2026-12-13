@@ -1,0 +1,63 @@
+"""Parser tests against sanitised responses captured from real devices.
+
+Run from the repository root:  python -m pytest tests
+(the parser module only needs aiohttp, not Home Assistant).
+"""
+import importlib.util
+import json
+import pathlib
+import sys
+import types
+
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "hardy_barth_salia"
+FIX = pathlib.Path(__file__).parent / "fixtures"
+
+# Load api.py/const.py without importing the package __init__ (which needs Home Assistant).
+pkg = types.ModuleType("hbs")
+pkg.__path__ = [str(ROOT)]
+sys.modules["hbs"] = pkg
+for name in ("const", "api"):
+    spec = importlib.util.spec_from_file_location(f"hbs.{name}", ROOT / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[f"hbs.{name}"] = mod
+    spec.loader.exec_module(mod)
+api = sys.modules["hbs.api"]
+
+
+def load(name):
+    return json.loads((FIX / name).read_text())
+
+
+def test_wallbox():
+    d = api.parse_wallbox(load("wallbox_secc.json"))
+    assert d["mains_l1_current"] == 5.966
+    assert d["mains_power"] == -1666.9
+    assert d["internal_limit"] == 16
+    assert d["external_limit"] == 0
+    assert d["cp_state"] == "B"
+    assert d["charging"] is False
+    assert d["vehicle_connected"] is True
+    assert d["energy_import"] == 12795.686
+    assert d["voltage_l1"] == 235.19
+
+
+def test_ecb1():
+    d = api.parse_ecb1(load("ecb1_jdata.json"))
+    assert d["current_l1"] == 5.951
+    assert d["power"] == -1640.9
+    assert d["max_current"] == 63
+    assert d["energy"] > 24000
+
+
+def test_bad_payloads():
+    for fn, bad in ((api.parse_wallbox, {}), (api.parse_ecb1, {"x": 1})):
+        try:
+            fn(bad)
+        except api.SaliaError:
+            continue
+        raise AssertionError("expected SaliaError")
+
+
+def test_missing_values_are_none():
+    d = api.parse_wallbox({"port0": {}})
+    assert d["mains_power"] is None and d["charging"] is False

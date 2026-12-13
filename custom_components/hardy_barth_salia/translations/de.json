@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hardy-Barth-Gerät",
+        "description": "Lokaler Lesezugriff. IP-Adresse des Geräts eintragen.",
+        "data": {
+          "host": "IP-Adresse",
+          "device_type": "Gerätetyp",
+          "name": "Name (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Verbindung oder unerwartete Antwort des Geräts."
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits eingerichtet."
+    }
+  },
+  "selector": {
+    "device_type": {
+      "options": {
+        "wallbox": "Salia-Wallbox",
+        "ecb1": "eCB1-Zähler"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mains_l1_current": {
+        "name": "Netzstrom L1"
+      },
+      "mains_l2_current": {
+        "name": "Netzstrom L2"
+      },
+      "mains_l3_current": {
+        "name": "Netzstrom L3"
+      },
+      "mains_power": {
+        "name": "Netzleistung"
+      },
+      "mains_l1_power": {
+        "name": "Netzleistung L1"
+      },
+      "mains_l2_power": {
+        "name": "Netzleistung L2"
+      },
+      "mains_l3_power": {
+        "name": "Netzleistung L3"
+      },
+      "internal_limit": {
+        "name": "Interne Strombegrenzung"
+      },
+      "external_limit": {
+        "name": "Externe Strombegrenzung"
+      },
+      "offered_current": {
+        "name": "Angebotener Strom"
+      },
+      "grid_current_limit": {
+        "name": "Netzstrom-Grenze"
+      },
+      "physical_current_limit": {
+        "name": "Physikalische Stromgrenze"
+      },
+      "cp_state": {
+        "name": "Control-Pilot-Zustand"
+      },
+      "charge_mode": {
+        "name": "Lademodus"
+      },
+      "uptime": {
+        "name": "Laufzeit"
+      },
+      "energy_import": {
+        "name": "Energiebezug"
+      },
+      "voltage_l1": {
+        "name": "Spannung L1"
+      },
+      "voltage_l2": {
+        "name": "Spannung L2"
+      },
+      "voltage_l3": {
+        "name": "Spannung L3"
+      },
+      "power": {
+        "name": "Leistung"
+      },
+      "power_l1": {
+        "name": "Leistung L1"
+      },
+      "power_l2": {
+        "name": "Leistung L2"
+      },
+      "power_l3": {
+        "name": "Leistung L3"
+      },
+      "current_l1": {
+        "name": "Strom L1"
+      },
+      "current_l2": {
+        "name": "Strom L2"
+      },
+      "current_l3": {
+        "name": "Strom L3"
+      },
+      "energy": {
+        "name": "Zählerstand"
+      },
+      "max_current": {
+        "name": "Eingestellter Hausanschluss"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Lädt"
+      },
+      "vehicle_connected": {
+        "name": "Fahrzeug verbunden"
+      }
+    }
+  }
+}

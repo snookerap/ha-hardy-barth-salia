@@ -1,0 +1,15 @@
+{
+ "product": "2310007",
+ "modelname": "Salia PLCC Slave",
+ "hardware_version": "1.0",
+ "software_version": "2.2.0",
+ "vcs_version": "V0R5e",
+ "hostname": "REDACTED",
+ "mac_address": "REDACTED",
+ "serial": "REDACTED",
+ "uuid": "REDACTED",
+ "internal_id": "REDACTED",
+ "ip_lo": "REDACTED",
+ "ip_br0:fallback": "REDACTED",
+ "ip_br0": "REDACTED"
+}

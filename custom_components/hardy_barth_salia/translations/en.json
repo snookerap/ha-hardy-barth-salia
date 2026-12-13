@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Hardy Barth device",
+        "description": "Local, read-only access. Use the device's IP address.",
+        "data": {
+          "host": "IP address",
+          "device_type": "Device type",
+          "name": "Name (optional)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect or unexpected answer from the device."
+    },
+    "abort": {
+      "already_configured": "Device is already configured."
+    }
+  },
+  "selector": {
+    "device_type": {
+      "options": {
+        "wallbox": "Salia wallbox",
+        "ecb1": "eCB1 meter"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "mains_l1_current": {
+        "name": "Mains current L1"
+      },
+      "mains_l2_current": {
+        "name": "Mains current L2"
+      },
+      "mains_l3_current": {
+        "name": "Mains current L3"
+      },
+      "mains_power": {
+        "name": "Mains power"
+      },
+      "mains_l1_power": {
+        "name": "Mains power L1"
+      },
+      "mains_l2_power": {
+        "name": "Mains power L2"
+      },
+      "mains_l3_power": {
+        "name": "Mains power L3"
+      },
+      "internal_limit": {
+        "name": "Internal current limit"
+      },
+      "external_limit": {
+        "name": "External current limit"
+      },
+      "offered_current": {
+        "name": "Offered current"
+      },
+      "grid_current_limit": {
+        "name": "Grid current limit"
+      },
+      "physical_current_limit": {
+        "name": "Physical current limit"
+      },
+      "cp_state": {
+        "name": "Control pilot state"
+      },
+      "charge_mode": {
+        "name": "Charge mode"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "energy_import": {
+        "name": "Energy imported"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "power_l1": {
+        "name": "Power L1"
+      },
+      "power_l2": {
+        "name": "Power L2"
+      },
+      "power_l3": {
+        "name": "Power L3"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "energy": {
+        "name": "Meter reading"
+      },
+      "max_current": {
+        "name": "Configured main fuse"
+      }
+    },
+    "binary_sensor": {
+      "charging": {
+        "name": "Charging"
+      },
+      "vehicle_connected": {
+        "name": "Vehicle connected"
+      }
+    }
+  }
+}

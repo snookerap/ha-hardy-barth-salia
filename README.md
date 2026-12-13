@@ -1,0 +1,70 @@
+# Hardy Barth Salia for Home Assistant
+
+Read-only, local integration for **Hardy Barth / eCharge Salia wallboxes** and the **eCB1 smart meter**.
+No cloud, no login, nothing is ever written to the devices.
+
+> **Status: 0.1.0, early.** Developed against one Salia wallbox pair (Salia software 2.2.0) and one eCB1
+> (firmware 1.72). The device interfaces are **undocumented** and may change with firmware updates.
+> Other Hardy Barth models are untested. The Home Assistant part (config flow, entities) has not yet been
+> run on a live Home Assistant; the parsing of the device responses is covered by tests with real,
+> sanitised captures.
+
+## Why
+
+Wallboxes are normally controlled by an energy manager such as evcc. This integration only **observes**, so it
+does not interfere. Its main use is diagnosing why a box charges slower than requested: the box's own overcurrent
+protection (via the eCB1 mains meter) can limit the current independently of the energy manager.
+
+## What you get
+
+**Salia wallbox** (`GET /api/`, `GET /api/secc`, polled every 15 s)
+
+| Entity | Meaning |
+|---|---|
+| Mains current L1-L3, mains power | What the box sees on the mains meter (negative power = grid import) |
+| Internal current limit | The limit the **box itself** applies (`intctrl_limit`) |
+| External current limit | The limit set from outside, e.g. by evcc (`extctrl_limit`) |
+| Offered current, grid/physical current limit | Current offered to the vehicle and configured caps |
+| Control pilot state, charging, vehicle connected | A-F state of the charging connection |
+| Energy imported, voltages L1-L3 | From the built-in meter (voltages disabled by default) |
+| Charge mode, uptime | Diagnostics |
+
+**eCB1 meter** (`GET /?get=jdata`, polled every 5 s; the device's own web UI polls it every second)
+
+Power (total and per phase, negative = grid import as reported by the device), current per phase,
+meter reading, configured main fuse.
+
+## Installation (HACS custom repository)
+
+1. HACS > three dots > *Custom repositories* > add this repository, category *Integration*.
+2. Install **Hardy Barth Salia**, restart Home Assistant.
+3. *Settings > Devices & services > Add integration > Hardy Barth Salia*. Enter the device IP and choose
+   *Salia wallbox* or *eCB1 meter*. Add each device separately.
+
+## Notes
+
+* The device IP should be fixed (DHCP reservation).
+* The meter reading of the eCB1 is exposed as an increasing energy counter; whether it counts only imported
+  energy is not confirmed by the manufacturer.
+* Power sign: values are passed through as the devices report them.
+
+## Tests
+
+```
+python -m pytest tests
+```
+
+The tests only exercise the response parser (`api.py`) and do not need Home Assistant.
+
+## Deutsch
+
+Lesende, lokale Integration für Hardy-Barth-/eCharge-**Salia-Wallboxen** und den **eCB1-Zähler**. Sie
+schreibt nichts auf die Geräte. Sinn: nachvollziehen, warum eine Box langsamer lädt als vom
+Energiemanager (z. B. evcc) vorgegeben, etwa wegen des eigenen Überstromschutzes der Box
+(`Interne Strombegrenzung` vs. `Externe Strombegrenzung`). Die Schnittstellen der Geräte sind
+undokumentiert; getestet nur mit den oben genannten Geräten. Installation per HACS als
+benutzerdefiniertes Repository.
+
+## License
+
+MIT
