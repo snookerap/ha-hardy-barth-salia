@@ -23,10 +23,12 @@ class SaliaError(Exception):
     """Raised when a device cannot be reached or answers unexpectedly."""
 
 
-async def _get_json(session: aiohttp.ClientSession, url: str) -> Any:
+async def _get_json(
+    session: aiohttp.ClientSession, url: str, auth: aiohttp.BasicAuth | None = None
+) -> Any:
     try:
         async with session.get(
-            url, timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+            url, auth=auth, timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
         ) as resp:
             resp.raise_for_status()
             return await resp.json(content_type=None)
@@ -35,7 +37,10 @@ async def _get_json(session: aiohttp.ClientSession, url: str) -> Any:
 
 
 async def async_wallbox_write(
-    session: aiohttp.ClientSession, host: str, payload: dict[str, str]
+    session: aiohttp.ClientSession,
+    host: str,
+    payload: dict[str, str],
+    auth: aiohttp.BasicAuth | None = None,
 ) -> None:
     """Write topics via ``PUT /api/`` (values are strings; firmware < 2.3.81 needs no key).
 
@@ -46,6 +51,7 @@ async def async_wallbox_write(
         async with session.put(
             f"http://{host}/api/",
             json=payload,
+            auth=auth,
             timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
         ) as resp:
             resp.raise_for_status()
@@ -56,21 +62,27 @@ async def async_wallbox_write(
         raise SaliaError(f"device rejected write: {answer}")
 
 
-async def async_wallbox_device(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
+async def async_wallbox_device(
+    session: aiohttp.ClientSession, host: str, auth: aiohttp.BasicAuth | None = None
+) -> dict[str, Any]:
     """Return the ``device`` block (model, serial, firmware) of a wallbox."""
-    data = await _get_json(session, f"http://{host}/api/")
+    data = await _get_json(session, f"http://{host}/api/", auth)
     device = data.get("device") if isinstance(data, dict) else None
     if not isinstance(device, dict) or "serial" not in device:
         raise SaliaError("not a Salia wallbox")
     return device
 
 
-async def async_wallbox_state(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
-    return parse_wallbox(await _get_json(session, f"http://{host}/api/secc"))
+async def async_wallbox_state(
+    session: aiohttp.ClientSession, host: str, auth: aiohttp.BasicAuth | None = None
+) -> dict[str, Any]:
+    return parse_wallbox(await _get_json(session, f"http://{host}/api/secc", auth))
 
 
-async def async_ecb1_state(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:
-    return parse_ecb1(await _get_json(session, f"http://{host}/?get=jdata"))
+async def async_ecb1_state(
+    session: aiohttp.ClientSession, host: str, auth: aiohttp.BasicAuth | None = None
+) -> dict[str, Any]:
+    return parse_ecb1(await _get_json(session, f"http://{host}/?get=jdata", auth))
 
 
 def _num(value: Any, scale: float = 1.0) -> float | None:
@@ -79,6 +91,11 @@ def _num(value: Any, scale: float = 1.0) -> float | None:
         return round(float(value) * scale, 4)
     except (TypeError, ValueError):
         return None
+
+
+def _flag(value: Any) -> bool | None:
+    """"1" -> True, other value -> False, missing field -> None (unknown)."""
+    return None if value is None else str(value) == "1"
 
 
 def _ts(value: Any) -> datetime | None:
@@ -143,6 +160,9 @@ def parse_wallbox(secc: dict[str, Any]) -> dict[str, Any]:
         "charge_power_l1": _num(_dig(meter, "power", "active", "ac", "l1", "actual")),
         "charge_power_l2": _num(_dig(meter, "power", "active", "ac", "l2", "actual")),
         "charge_power_l3": _num(_dig(meter, "power", "active", "ac", "l3", "actual")),
+        "charge_current_l1": _num(_dig(meter, "current", "ac", "l1", "actual"), 0.001),
+        "charge_current_l2": _num(_dig(meter, "current", "ac", "l2", "actual"), 0.001),
+        "charge_current_l3": _num(_dig(meter, "current", "ac", "l3", "actual"), 0.001),
         "power_factor": _num(_dig(meter, "power_factor", "ac", "actual"), 0.001),
         "frequency": _num(_dig(meter, "mains_frequency", "actual"), 0.001),
         "energy_export": _num(_dig(meter, "energy", "active_export", "actual"), 0.001),
@@ -154,9 +174,9 @@ def parse_wallbox(secc: dict[str, Any]) -> dict[str, Any]:
         "cpu_load": _num(salia.get("load")),
         "rcd_state": _num(_dig(port, "rcd", "state", "actual")),
         "rcd_test_time": _ts(_dig(port, "rcd", "test", "timestamp")),
-        "emergency_shutdown": port.get("emergency_shutdown") == "1",
+        "emergency_shutdown": _flag(port.get("emergency_shutdown")),
         "plug_locked": _dig(ci, "charge", "plug", "status") == "locked",
-        "pause_charging": salia.get("pausecharging") == "1",
+        "pause_charging": _flag(salia.get("pausecharging")),
         "phase_switching_status": _dig(salia, "phase_switching", "status"),
         "phases_actual": _num(_dig(salia, "phase_switching", "actual")),
         "lm_status": _dig(salia, "LM", "internal", "status"),

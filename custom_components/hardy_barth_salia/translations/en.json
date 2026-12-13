@@ -201,6 +201,15 @@
       },
       "disk_free": {
         "name": "Free disk space"
+      },
+      "charge_current_l1": {
+        "name": "Charging current L1"
+      },
+      "charge_current_l2": {
+        "name": "Charging current L2"
+      },
+      "charge_current_l3": {
+        "name": "Charging current L3"
       }
     },
     "binary_sensor": {
@@ -240,9 +249,11 @@
     "step": {
       "init": {
         "title": "Control",
-        "description": "Write access to the wallbox. WARNING: the box can be controlled without login. evcc needs charge mode “manual”; changing it can disturb evcc control.",
+        "description": "Write access to the wallbox. WARNING: the box can be controlled without login. evcc needs charge mode “manual”; changing it can disturb evcc control. Box credentials (only needed if the box answers 401 after a firmware update; same as for its web interface and evcc). Leave empty if not needed.",
         "data": {
-          "allow_control": "Allow control (pause charging, charge mode)"
+          "allow_control": "Allow control (pause charging, charge mode)",
+          "username": "Username (optional)",
+          "password": "Password (optional)"
         }
       }
     }

@@ -104,7 +104,7 @@ def test_write_payload_and_rejection():
         def __init__(self, answer):
             self.answer, self.calls = answer, []
 
-        def put(self, url, json=None, timeout=None):
+        def put(self, url, json=None, auth=None, timeout=None):
             self.calls.append((url, json))
             return Resp(self.answer)
 
@@ -118,3 +118,15 @@ def test_write_payload_and_rejection():
         pass
     else:
         raise AssertionError("rejection not raised")
+
+
+def test_missing_fields_are_unknown_and_currents_in_amps():
+    data = load("wallbox_secc.json")
+    # Firmware 2.5.x omits these until something wrote them.
+    data["port0"]["salia"].pop("pausecharging", None)
+    data["port0"]["salia"].pop("extctrl_limit", None)
+    data["port0"]["metering"]["current"]["ac"]["l1"]["actual"] = "43"  # milliamps
+    d = api.parse_wallbox(data)
+    assert d["pause_charging"] is None
+    assert d["external_limit"] is None
+    assert d["charge_current_l1"] == 0.043

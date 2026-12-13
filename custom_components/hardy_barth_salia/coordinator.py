@@ -5,6 +5,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
+import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -19,6 +20,8 @@ from .api import (
 )
 from .const import (
     CONF_DEVICE_TYPE,
+    CONF_PASSWORD,
+    CONF_USERNAME,
     CONTROL_VERIFY_DELAY,
     DEVICE_WALLBOX,
     DOMAIN,
@@ -48,19 +51,23 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=SCAN_INTERVAL[self.kind],
         )
         self._session = async_get_clientsession(hass)
+        user = entry.options.get(CONF_USERNAME)
+        self._auth = (
+            aiohttp.BasicAuth(user, entry.options.get(CONF_PASSWORD, "")) if user else None
+        )
 
     async def _async_setup(self) -> None:
         if self.kind == DEVICE_WALLBOX:
             try:
-                self.device = await async_wallbox_device(self._session, self.host)
+                self.device = await async_wallbox_device(self._session, self.host, self._auth)
             except SaliaError as err:
                 raise UpdateFailed(f"Cannot read device info: {err}") from err
 
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             if self.kind == DEVICE_WALLBOX:
-                return await async_wallbox_state(self._session, self.host)
-            return await async_ecb1_state(self._session, self.host)
+                return await async_wallbox_state(self._session, self.host, self._auth)
+            return await async_ecb1_state(self._session, self.host, self._auth)
         except SaliaError as err:
             raise UpdateFailed(str(err)) from err
 
@@ -69,7 +76,7 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     ) -> None:
         """Write to the wallbox, then read back and fail loudly if it did not take effect."""
         try:
-            await async_wallbox_write(self._session, self.host, payload)
+            await async_wallbox_write(self._session, self.host, payload, self._auth)
         except SaliaError as err:
             raise HomeAssistantError(f"Write to {self.host} failed: {err}") from err
         await asyncio.sleep(CONTROL_VERIFY_DELAY)

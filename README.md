@@ -91,3 +91,13 @@ Warnings: firmware < 2.3.81 accepts writes without any login, so anyone on your 
 the box. evcc requires charge mode `manual`; changing it can break evcc control. Resuming via
 `pausecharging = "0"` is not in the vendor docs; it was verified on Salia software 2.2.0 (pause on/off with read-back, no car charging). The read-back
 tells you if your box ignores it. The charge mode select has not been tested on real hardware yet.
+
+## Credentials and firmware 2.5.x (0.4.0)
+
+Newer Salia firmware (observed on 2.5.1) can answer **401 Unauthorized** to write requests (evcc
+reported this after the update until it was given the box's user/password). If your box needs it,
+enter the same username/password you use for the box's web interface in the integration options
+(optional, sent as HTTP Basic auth on every request). Reading without credentials still worked on
+2.5.1. Fields a box does not report (e.g. `extctrl_limit`/`pausecharging` right after a firmware
+update) now show as *unknown* instead of *unavailable*. Charging meter currents per phase were added
+(raw milliamps, converted to A; disabled by default).

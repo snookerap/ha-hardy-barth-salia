@@ -38,4 +38,5 @@ class SaliaEntity(CoordinatorEntity[SaliaCoordinator]):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.data.get(self._key) is not None
+        # A missing field shows as "unknown" (state None), not "unavailable".
+        return super().available

@@ -138,6 +138,9 @@ WALLBOX_SENSORS = WALLBOX_SENSORS + (
     # Charging meter: the power the car really draws (enabled), per phase (off by default).
     _power("charge_power"),
     _power("charge_power_l1", entity_registry_enabled_default=False),
+    _current("charge_current_l1", entity_registry_enabled_default=False),
+    _current("charge_current_l2", entity_registry_enabled_default=False),
+    _current("charge_current_l3", entity_registry_enabled_default=False),
     _power("charge_power_l2", entity_registry_enabled_default=False),
     _power("charge_power_l3", entity_registry_enabled_default=False),
     SensorEntityDescription(

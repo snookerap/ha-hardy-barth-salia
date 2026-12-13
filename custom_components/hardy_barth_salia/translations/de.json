@@ -201,6 +201,15 @@
       },
       "disk_free": {
         "name": "Freier Plattenspeicher"
+      },
+      "charge_current_l1": {
+        "name": "Ladestrom L1"
+      },
+      "charge_current_l2": {
+        "name": "Ladestrom L2"
+      },
+      "charge_current_l3": {
+        "name": "Ladestrom L3"
       }
     },
     "binary_sensor": {
@@ -240,9 +249,11 @@
     "step": {
       "init": {
         "title": "Steuerung",
-        "description": "Schreibzugriff auf die Wallbox. ACHTUNG: Die Box ist ohne Anmeldung steuerbar. evcc benötigt den Lademodus „manual“; ein Wechsel kann die evcc-Steuerung stören.",
+        "description": "Schreibzugriff auf die Wallbox. ACHTUNG: Die Box ist ohne Anmeldung steuerbar. evcc benötigt den Lademodus „manual“; ein Wechsel kann die evcc-Steuerung stören. Zugangsdaten der Box (nur nötig, wenn die Box nach einem Firmware-Update 401 liefert; dieselben wie für das Web-Interface und evcc). Leer lassen, wenn nicht nötig.",
         "data": {
-          "allow_control": "Steuerung erlauben (Ladepause, Lademodus)"
+          "allow_control": "Steuerung erlauben (Ladepause, Lademodus)",
+          "username": "Benutzername (optional)",
+          "password": "Passwort (optional)"
         }
       }
     }
