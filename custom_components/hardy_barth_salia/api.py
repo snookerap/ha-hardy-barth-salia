@@ -5,7 +5,9 @@ Both devices expose an undocumented, unauthenticated local HTTP interface:
 * Salia wallbox:  ``GET /api/``      (device info)  and ``GET /api/secc`` (state)
 * eCB1 meter:     ``GET /?get=jdata`` (the data the device's own web UI polls)
 
-Nothing is ever written to the devices.
+Reading is the default. The only write path is ``async_wallbox_write`` (``PUT /api/``),
+which is only used by the optional control entities that are disabled unless the user
+explicitly enables "Allow control" in the integration options.
 """
 from __future__ import annotations
 
@@ -30,6 +32,28 @@ async def _get_json(session: aiohttp.ClientSession, url: str) -> Any:
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, TimeoutError, ValueError) as err:
         raise SaliaError(str(err)) from err
+
+
+async def async_wallbox_write(
+    session: aiohttp.ClientSession, host: str, payload: dict[str, str]
+) -> None:
+    """Write topics via ``PUT /api/`` (values are strings; firmware < 2.3.81 needs no key).
+
+    The device answers ``{"result": "ok"}`` even for ignored/unknown topics, so callers must
+    read the value back to verify it took effect.
+    """
+    try:
+        async with session.put(
+            f"http://{host}/api/",
+            json=payload,
+            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+        ) as resp:
+            resp.raise_for_status()
+            answer = await resp.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        raise SaliaError(str(err)) from err
+    if not isinstance(answer, dict) or answer.get("result") != "ok":
+        raise SaliaError(f"device rejected write: {answer}")
 
 
 async def async_wallbox_device(session: aiohttp.ClientSession, host: str) -> dict[str, Any]:

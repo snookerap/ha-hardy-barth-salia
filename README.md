@@ -77,3 +77,17 @@ load management, firmware/Modbus status) and eCB1 diagnostics (last measurement 
 free memory/disk, load). Only the most useful ones are enabled by default; the rest are diagnostic
 entities that are disabled and can be enabled in the entity settings. Scaling of some raw values
 (e.g. power factor, RCD state) is derived from observed values and not documented by the vendor.
+
+## Control (0.3.0, opt-in, off by default)
+
+Settings → Devices & Services → the wallbox → **Configure** → "Allow control". Only then are
+two entities created per wallbox: a **pause charging** switch and a **charge mode** select
+(`eco` / `power` / `manual`). Writes use `PUT /api/` (vendor-documented Salia REST API) and are
+verified by reading the value back; a mismatch raises an error because the device answers `ok`
+even for ignored topics. There is deliberately **no current-limit entity**: keep that to your
+charge controller (e.g. evcc) so two systems do not fight over it.
+
+Warnings: firmware < 2.3.81 accepts writes without any login, so anyone on your LAN can control
+the box. evcc requires charge mode `manual`; changing it can break evcc control. Resuming via
+`pausecharging = "0"` is not in the vendor docs (observed to work on some firmware); the read-back
+tells you if your box ignores it. Not tested against real hardware yet.

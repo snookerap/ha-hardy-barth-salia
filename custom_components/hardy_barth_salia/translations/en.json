@@ -219,6 +219,32 @@
       "pause_charging": {
         "name": "Charging paused"
       }
+    },
+    "switch": {
+      "pause_charging_control": {
+        "name": "Pause charging (control)"
+      }
+    },
+    "select": {
+      "charge_mode_control": {
+        "name": "Charge mode (control)",
+        "state": {
+          "eco": "Eco",
+          "power": "Power",
+          "manual": "Manual"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Control",
+        "description": "Write access to the wallbox. WARNING: the box can be controlled without login. evcc needs charge mode “manual”; changing it can disturb evcc control.",
+        "data": {
+          "allow_control": "Allow control (pause charging, charge mode)"
+        }
+      }
     }
   }
 }

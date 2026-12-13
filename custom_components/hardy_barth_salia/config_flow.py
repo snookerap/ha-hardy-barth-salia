@@ -5,21 +5,45 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
 from homeassistant.const import CONF_HOST, CONF_NAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
 )
 
 from .api import SaliaError, async_ecb1_state, async_wallbox_device
-from .const import CONF_DEVICE_TYPE, DEVICE_ECB1, DEVICE_TYPES, DEVICE_WALLBOX, DOMAIN
+from .const import CONF_ALLOW_CONTROL, CONF_DEVICE_TYPE, DEVICE_ECB1, DEVICE_TYPES, DEVICE_WALLBOX, DOMAIN
+
+
+class SaliaOptionsFlow(OptionsFlow):
+    """Opt-in switch for the write (control) entities. Off by default."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        current = self.config_entry.options.get(CONF_ALLOW_CONTROL, False)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_ALLOW_CONTROL, default=current): BooleanSelector()}
+            ),
+        )
 
 
 class SaliaConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> SaliaOptionsFlow:
+        return SaliaOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

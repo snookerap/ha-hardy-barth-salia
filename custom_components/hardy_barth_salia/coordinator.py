@@ -1,10 +1,12 @@
 """Data update coordinator."""
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -13,8 +15,15 @@ from .api import (
     async_ecb1_state,
     async_wallbox_device,
     async_wallbox_state,
+    async_wallbox_write,
 )
-from .const import CONF_DEVICE_TYPE, DEVICE_WALLBOX, DOMAIN, SCAN_INTERVAL
+from .const import (
+    CONF_DEVICE_TYPE,
+    CONTROL_VERIFY_DELAY,
+    DEVICE_WALLBOX,
+    DOMAIN,
+    SCAN_INTERVAL,
+)
 
 if TYPE_CHECKING:
     from . import SaliaConfigEntry
@@ -54,3 +63,19 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return await async_ecb1_state(self._session, self.host)
         except SaliaError as err:
             raise UpdateFailed(str(err)) from err
+
+    async def async_write_verified(
+        self, payload: dict[str, str], key: str, expected: Any
+    ) -> None:
+        """Write to the wallbox, then read back and fail loudly if it did not take effect."""
+        try:
+            await async_wallbox_write(self._session, self.host, payload)
+        except SaliaError as err:
+            raise HomeAssistantError(f"Write to {self.host} failed: {err}") from err
+        await asyncio.sleep(CONTROL_VERIFY_DELAY)
+        await self.async_refresh()
+        if self.data.get(key) != expected:
+            raise HomeAssistantError(
+                f"{self.host} accepted the request but {key} is "
+                f"{self.data.get(key)!r}, expected {expected!r} (firmware may ignore this topic)"
+            )

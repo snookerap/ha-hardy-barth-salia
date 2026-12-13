@@ -17,3 +17,6 @@ SCAN_INTERVAL = {
 }
 
 REQUEST_TIMEOUT = 8
+
+CONF_ALLOW_CONTROL = "allow_control"
+CONTROL_VERIFY_DELAY = 2  # seconds between a write and the read-back

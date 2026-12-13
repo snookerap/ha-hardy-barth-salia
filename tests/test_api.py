@@ -79,3 +79,42 @@ def test_ecb1_extended():
     assert d["last_update"].year == 2026
     assert d["set_current"] == 16
     assert d["memory_free"] == 61
+
+
+def test_write_payload_and_rejection():
+    import asyncio
+
+    class Resp:
+        def __init__(self, answer):
+            self.answer = answer
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        async def json(self, content_type=None):
+            return self.answer
+
+    class Session:
+        def __init__(self, answer):
+            self.answer, self.calls = answer, []
+
+        def put(self, url, json=None, timeout=None):
+            self.calls.append((url, json))
+            return Resp(self.answer)
+
+    ok = Session({"result": "ok"})
+    asyncio.run(api.async_wallbox_write(ok, "1.2.3.4", {"salia/pausecharging": "1"}))
+    assert ok.calls == [("http://1.2.3.4/api/", {"salia/pausecharging": "1"})]
+    bad = Session({"error": 1, "result": "no valid JSON string"})
+    try:
+        asyncio.run(api.async_wallbox_write(bad, "1.2.3.4", {}))
+    except api.SaliaError:
+        pass
+    else:
+        raise AssertionError("rejection not raised")

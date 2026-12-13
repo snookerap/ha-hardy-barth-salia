@@ -219,6 +219,32 @@
       "pause_charging": {
         "name": "Ladepause"
       }
+    },
+    "switch": {
+      "pause_charging_control": {
+        "name": "Ladepause (Steuerung)"
+      }
+    },
+    "select": {
+      "charge_mode_control": {
+        "name": "Lademodus (Steuerung)",
+        "state": {
+          "eco": "Eco",
+          "power": "Power",
+          "manual": "Manual"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Steuerung",
+        "description": "Schreibzugriff auf die Wallbox. ACHTUNG: Die Box ist ohne Anmeldung steuerbar. evcc benötigt den Lademodus „manual“; ein Wechsel kann die evcc-Steuerung stören.",
+        "data": {
+          "allow_control": "Steuerung erlauben (Ladepause, Lademodus)"
+        }
+      }
     }
   }
 }
