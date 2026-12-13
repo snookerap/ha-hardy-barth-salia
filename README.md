@@ -89,5 +89,5 @@ charge controller (e.g. evcc) so two systems do not fight over it.
 
 Warnings: firmware < 2.3.81 accepts writes without any login, so anyone on your LAN can control
 the box. evcc requires charge mode `manual`; changing it can break evcc control. Resuming via
-`pausecharging = "0"` is not in the vendor docs (observed to work on some firmware); the read-back
-tells you if your box ignores it. Not tested against real hardware yet.
+`pausecharging = "0"` is not in the vendor docs; it was verified on Salia software 2.2.0 (pause on/off with read-back, no car charging). The read-back
+tells you if your box ignores it. The charge mode select has not been tested on real hardware yet.
