@@ -43,6 +43,7 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.kind: str = entry.data[CONF_DEVICE_TYPE]
         self.host: str = entry.data["host"]
         self.device: dict[str, Any] = {}
+        self._meter_failed = False
         super().__init__(
             hass,
             _LOGGER,
@@ -67,9 +68,21 @@ class SaliaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             if self.kind == DEVICE_WALLBOX:
                 return await async_wallbox_state(self._session, self.host, self._auth)
-            return await async_ecb1_state(self._session, self.host, self._auth)
+            data = await async_ecb1_state(self._session, self.host, self._auth)
         except SaliaError as err:
             raise UpdateFailed(str(err)) from err
+        # Log the optional meter endpoint once when it fails and once when it recovers.
+        if not data.get("meter_available") and not self._meter_failed:
+            _LOGGER.warning(
+                "%s: /api/v1/meters/0 not readable (%s); meter sensors unavailable",
+                self.host,
+                data.get("meter_error"),
+            )
+            self._meter_failed = True
+        elif data.get("meter_available") and self._meter_failed:
+            _LOGGER.info("%s: /api/v1/meters/0 readable again", self.host)
+            self._meter_failed = False
+        return data
 
     async def async_write_verified(
         self, payload: dict[str, str], key: str, expected: Any

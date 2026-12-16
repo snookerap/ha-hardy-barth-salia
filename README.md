@@ -5,7 +5,7 @@ Local integration for **Hardy Barth / eCharge Salia wallboxes** and the **eCB1 s
 [Control](#control-030-opt-in-off-by-default). On Salia firmware 2.5.x, writing needs the box's
 username/password.
 
-> **Status: 0.4.2.** In use with two Salia wallboxes on software 2.5.1 and one eCB1 (firmware 1.72)
+> **Status: 0.5.0.** In use with two Salia wallboxes on software 2.5.1 and one eCB1 (firmware 1.72)
 > in a running Home Assistant. The device interfaces are **undocumented** and may change with firmware
 > updates. Other Hardy Barth models are untested. Response parsing and the choice of write path are
 > covered by tests with real, sanitised captures.
@@ -38,6 +38,26 @@ limit × active phases**: a box that charges clearly below that for a while is l
 Power (total and per phase, negative = grid import as reported by the device), current per phase,
 meter reading, configured main fuse.
 
+Since 0.5.0 also the mains meter registers from `GET /api/v1/meters/0` (OBIS, same poll):
+
+| Entity | OBIS | Unit | Default |
+|---|---|---|---|
+| Export total | 2.8.0 | kWh | enabled |
+| Import total | 1.8.0 | kWh | disabled (same value as *Meter reading*) |
+| Import / export L1-L3 | 21/41/61.8.0, 22/42/62.8.0 | kWh | disabled |
+| Import power, export power | 1.4.0, 2.4.0 | W | enabled |
+| Import / export power L1-L3 | 21/41/61.4.0, 22/42/62.4.0 | W | disabled |
+| Voltage L1-L3 | 32/52/72.4.0 | V | enabled |
+| Meter current L1-L3 | 31/51/71.4.0 | A | disabled (duplicates *Current L1-L3*) |
+| Power factor total, L1-L3 | 13/33/53/73.4.0 | – | disabled (diagnostic) |
+| Meter serial number, meter name | – | – | disabled (diagnostic); serial also in device info |
+
+The firmware sends negative power factors as wrapped unsigned 32-bit values (e.g. `4294966.352`);
+they are converted back (`-0.944`). Per-phase energy counters are not balanced across phases, so their
+sum is larger than the total counters. `lgwb` in that response equals the existing *Power* sensor and is
+not exposed twice. If only `/api/v1/meters/0` fails, these sensors become unavailable while the
+other eCB1 sensors keep working (one warning in the log).
+
 ## Installation (HACS custom repository)
 
 1. HACS > three dots > *Custom repositories* > add this repository, category *Integration*.
@@ -64,6 +84,8 @@ need Home Assistant.
 ## Deutsch
 
 Lokale Integration für Hardy-Barth-/eCharge-**Salia-Wallboxen** und den **eCB1-Zähler**.
+Ab 0.5.0 liest der eCB1 zusätzlich `/api/v1/meters/0`: Bezug/Einspeisung (gesamt und je Phase, kWh),
+Bezugs-/Einspeiseleistung, Spannung, Strom und Leistungsfaktor je Phase sowie Seriennummer.
 Standardmäßig nur lesend; eine Steuerung (Ladepause, Lademodus) lässt sich optional in den Optionen
 erlauben. Ab Firmware 2.5.x braucht das Schreiben Benutzer und Passwort der Box. Sinn: nachvollziehen, warum eine Box langsamer lädt als vom
 Energiemanager (z. B. evcc) vorgegeben, etwa wegen des eigenen Überstromschutzes der Box

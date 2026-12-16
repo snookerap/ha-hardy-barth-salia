@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import SaliaConfigEntry
+from .api import ECB1_METER_KEYS
 from .const import DEVICE_WALLBOX
 from .entity import SaliaEntity
 
@@ -237,6 +238,50 @@ ECB1_SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(key="disk_free", translation_key="disk_free", state_class=SensorStateClass.MEASUREMENT, entity_category=_DIAG, entity_registry_enabled_default=False),
 )
 
+# eCB1 mains meter registers from GET /api/v1/meters/0 (OBIS). Import (1.8.0) equals the
+# existing "energy" sensor (jdata lgwbc), so it starts disabled to avoid a duplicate.
+_OFF = {"entity_registry_enabled_default": False}
+
+
+def _pf(key: str) -> SensorEntityDescription:
+    return SensorEntityDescription(
+        key=key,
+        translation_key=key,
+        device_class=SensorDeviceClass.POWER_FACTOR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=3,
+        entity_category=_DIAG,
+        entity_registry_enabled_default=False,
+    )
+
+
+ECB1_SENSORS = ECB1_SENSORS + (
+    _energy("energy_import_total", **_OFF),
+    _energy("energy_export_total"),
+    *(_energy(f"energy_import_l{n}", **_OFF) for n in (1, 2, 3)),
+    *(_energy(f"energy_export_l{n}", **_OFF) for n in (1, 2, 3)),
+    _power("power_import"),
+    _power("power_export"),
+    *(_power(f"power_import_l{n}", **_OFF) for n in (1, 2, 3)),
+    *(_power(f"power_export_l{n}", **_OFF) for n in (1, 2, 3)),
+    *(
+        SensorEntityDescription(
+            key=f"voltage_l{n}",
+            translation_key=f"voltage_l{n}",
+            device_class=SensorDeviceClass.VOLTAGE,
+            native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+            state_class=SensorStateClass.MEASUREMENT,
+            suggested_display_precision=1,
+        )
+        for n in (1, 2, 3)
+    ),
+    *(_current(f"meter_current_l{n}", **_OFF) for n in (1, 2, 3)),
+    _pf("power_factor"),
+    *(_pf(f"power_factor_l{n}") for n in (1, 2, 3)),
+    _text("meter_serial"),
+    _text("meter_name"),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -252,6 +297,15 @@ class SaliaSensor(SaliaEntity, SensorEntity):
     def __init__(self, coordinator, description: SensorEntityDescription) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        # eCB1 meter registers come from a second endpoint: if only that one fails, only
+        # these sensors go unavailable.
+        if self._key in ECB1_METER_KEYS and self.coordinator.data is not None:
+            if not self.coordinator.data.get("meter_available"):
+                return False
+        return super().available
 
     @property
     def native_value(self):

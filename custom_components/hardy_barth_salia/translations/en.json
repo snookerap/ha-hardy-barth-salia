@@ -210,6 +210,78 @@
       },
       "charge_current_l3": {
         "name": "Charging current L3"
+      },
+      "energy_import_total": {
+        "name": "Import total"
+      },
+      "energy_export_total": {
+        "name": "Export total"
+      },
+      "power_import": {
+        "name": "Import power"
+      },
+      "power_export": {
+        "name": "Export power"
+      },
+      "meter_serial": {
+        "name": "Meter serial number"
+      },
+      "meter_name": {
+        "name": "Meter name"
+      },
+      "energy_import_l1": {
+        "name": "Import L1"
+      },
+      "energy_export_l1": {
+        "name": "Export L1"
+      },
+      "power_import_l1": {
+        "name": "Import power L1"
+      },
+      "power_export_l1": {
+        "name": "Export power L1"
+      },
+      "meter_current_l1": {
+        "name": "Meter current L1"
+      },
+      "power_factor_l1": {
+        "name": "Power factor L1"
+      },
+      "energy_import_l2": {
+        "name": "Import L2"
+      },
+      "energy_export_l2": {
+        "name": "Export L2"
+      },
+      "power_import_l2": {
+        "name": "Import power L2"
+      },
+      "power_export_l2": {
+        "name": "Export power L2"
+      },
+      "meter_current_l2": {
+        "name": "Meter current L2"
+      },
+      "power_factor_l2": {
+        "name": "Power factor L2"
+      },
+      "energy_import_l3": {
+        "name": "Import L3"
+      },
+      "energy_export_l3": {
+        "name": "Export L3"
+      },
+      "power_import_l3": {
+        "name": "Import power L3"
+      },
+      "power_export_l3": {
+        "name": "Export power L3"
+      },
+      "meter_current_l3": {
+        "name": "Meter current L3"
+      },
+      "power_factor_l3": {
+        "name": "Power factor L3"
       }
     },
     "binary_sensor": {

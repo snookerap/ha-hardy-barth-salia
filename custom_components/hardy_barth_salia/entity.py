@@ -33,6 +33,7 @@ class SaliaEntity(CoordinatorEntity[SaliaCoordinator]):
                 name=entry.title,
                 manufacturer="Hardy Barth (eCharge)",
                 model="eCB1",
+                serial_number=(coordinator.data or {}).get("meter_serial"),
                 configuration_url=f"http://{coordinator.host}/",
             )
 

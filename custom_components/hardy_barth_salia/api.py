@@ -4,6 +4,7 @@ Both devices expose an undocumented, unauthenticated local HTTP interface:
 
 * Salia wallbox:  ``GET /api/``      (device info)  and ``GET /api/secc`` (state)
 * eCB1 meter:     ``GET /?get=jdata`` (the data the device's own web UI polls)
+                  and ``GET /api/v1/meters/0`` (OBIS register values of the mains meter)
 
 Reading is the default. The only write path is ``async_wallbox_write`` (``POST /save_mqtt.php``
 from firmware 2.3.64, ``PUT /api/`` below), which is only used by the optional control entities that are disabled unless the user
@@ -11,6 +12,7 @@ explicitly enables "Allow control" in the integration options.
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -144,7 +146,29 @@ async def async_wallbox_state(
 async def async_ecb1_state(
     session: aiohttp.ClientSession, host: str, auth: aiohttp.BasicAuth | None = None
 ) -> dict[str, Any]:
-    return parse_ecb1(await _get_json(session, f"http://{host}/?get=jdata", auth))
+    """Read ``?get=jdata`` (required) and ``/api/v1/meters/0`` (optional) in parallel.
+
+    If only the meter endpoint fails, the jdata values are still returned and
+    ``meter_available`` is False, so the meter sensors go unavailable instead of the whole device.
+    """
+    jdata, meter = await asyncio.gather(
+        _get_json(session, f"http://{host}/?get=jdata", auth),
+        _get_json(session, f"http://{host}/api/v1/meters/0", auth),
+        return_exceptions=True,
+    )
+    if isinstance(jdata, BaseException):
+        raise jdata
+    data = parse_ecb1(jdata)
+    try:
+        if isinstance(meter, BaseException):
+            raise meter
+        data.update(parse_ecb1_meter(meter))
+        data["meter_available"] = True
+        data["meter_error"] = None
+    except SaliaError as err:
+        data["meter_available"] = False
+        data["meter_error"] = str(err)
+    return data
 
 
 def _num(value: Any, scale: float = 1.0) -> float | None:
@@ -275,3 +299,72 @@ def parse_ecb1(jdata: dict[str, Any]) -> dict[str, Any]:
         "disk_free": _num(jdata.get("diskfree")),
         "name": jdata.get("socket0_name"),
     }
+
+
+# OBIS codes of ``/api/v1/meters/0`` -> integration keys. Energies in kWh, powers in W,
+# voltages in V, currents in A (verified against ?get=jdata and the device web UI).
+ECB1_METER_OBIS: dict[str, str] = {
+    "1-0:1.8.0": "energy_import_total",
+    "1-0:2.8.0": "energy_export_total",
+    "1-0:21.8.0": "energy_import_l1",
+    "1-0:41.8.0": "energy_import_l2",
+    "1-0:61.8.0": "energy_import_l3",
+    "1-0:22.8.0": "energy_export_l1",
+    "1-0:42.8.0": "energy_export_l2",
+    "1-0:62.8.0": "energy_export_l3",
+    "1-0:1.4.0": "power_import",
+    "1-0:2.4.0": "power_export",
+    "1-0:21.4.0": "power_import_l1",
+    "1-0:41.4.0": "power_import_l2",
+    "1-0:61.4.0": "power_import_l3",
+    "1-0:22.4.0": "power_export_l1",
+    "1-0:42.4.0": "power_export_l2",
+    "1-0:62.4.0": "power_export_l3",
+    "1-0:32.4.0": "voltage_l1",
+    "1-0:52.4.0": "voltage_l2",
+    "1-0:72.4.0": "voltage_l3",
+    "1-0:31.4.0": "meter_current_l1",
+    "1-0:51.4.0": "meter_current_l2",
+    "1-0:71.4.0": "meter_current_l3",
+}
+# Power factors are signed values the firmware sends as unsigned 32-bit thousandths.
+ECB1_METER_PF: dict[str, str] = {
+    "1-0:13.4.0": "power_factor",
+    "1-0:33.4.0": "power_factor_l1",
+    "1-0:53.4.0": "power_factor_l2",
+    "1-0:73.4.0": "power_factor_l3",
+}
+ECB1_METER_KEYS = frozenset(
+    (*ECB1_METER_OBIS.values(), *ECB1_METER_PF.values(), "meter_serial", "meter_name",
+     "meter_function", "meter_type", "meter_vendor")
+)
+
+
+def _power_factor(value: Any) -> float | None:
+    """4294966.352 -> -0.944 (uint32 thousandths wrapped around); plausible range -1..1."""
+    pf = _num(value)
+    if pf is None:
+        return None
+    if pf > 2147483.648:
+        pf -= 4294967.296
+    pf = round(pf, 3)
+    return pf if -1.0 <= pf <= 1.0 else None
+
+
+def parse_ecb1_meter(payload: dict[str, Any]) -> dict[str, Any]:
+    """Flatten ``/api/v1/meters/0`` (OBIS ``data`` block plus meter identity)."""
+    meter = payload.get("meter") if isinstance(payload, dict) else None
+    data = meter.get("data") if isinstance(meter, dict) else None
+    if not isinstance(data, dict):
+        raise SaliaError("unexpected /api/v1/meters/0 payload")
+    result: dict[str, Any] = {key: _num(data.get(obis)) for obis, key in ECB1_METER_OBIS.items()}
+    result.update({key: _power_factor(data.get(obis)) for obis, key in ECB1_METER_PF.items()})
+    serial = meter.get("serial")
+    result.update(
+        meter_serial=None if serial is None else str(serial),
+        meter_name=meter.get("name"),
+        meter_function=meter.get("function"),
+        meter_type=meter.get("type"),
+        meter_vendor=meter.get("vendor"),
+    )
+    return result

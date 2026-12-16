@@ -211,3 +211,77 @@ def test_charge_power_is_tenth_of_watt():
     data = load("wallbox_secc.json")
     data["port0"]["metering"]["power"]["active_total"]["actual"] = "106726"
     assert api.parse_wallbox(data)["charge_power"] == 10672.6
+
+
+def test_ecb1_meter():
+    d = api.parse_ecb1_meter(load("ecb1_meter.json"))
+    assert d["energy_import_total"] > 24000 and d["energy_export_total"] > 18000
+    assert 200 < d["voltage_l1"] < 260 and 200 < d["voltage_l3"] < 260
+    assert 0 <= d["meter_current_l1"] < 64
+    for key in ("power_factor", "power_factor_l1", "power_factor_l2", "power_factor_l3"):
+        assert d[key] is None or -1 <= d[key] <= 1, key
+    assert d["meter_serial"] == "12345678" and d["meter_name"] == "Hausanschluss_eCB1"
+    assert set(d) <= api.ECB1_METER_KEYS
+
+
+def test_power_factor_overflow():
+    assert api._power_factor(4294966.352) == -0.944
+    assert api._power_factor(4294966.612) == -0.684
+    assert api._power_factor(0.981) == 0.981
+    assert api._power_factor(1.0) == 1.0
+    assert api._power_factor(None) is None
+    assert api._power_factor(1234.5) is None  # implausible
+
+
+def test_ecb1_meter_bad_payload():
+    for bad in ({}, {"meter": {}}, {"meter": {"data": []}}, []):
+        try:
+            api.parse_ecb1_meter(bad)
+        except api.SaliaError:
+            continue
+        raise AssertionError("expected SaliaError")
+
+
+class _GetSession:
+    """Dummy session for GETs: per-URL answer, or an HTTP status >= 400."""
+
+    def __init__(self, answers):
+        self.answers = answers
+
+    def get(self, url, auth=None, timeout=None):
+        answer = self.answers[url]
+        return _Resp(None, answer) if isinstance(answer, int) else _Resp(answer)
+
+
+JDATA_URL = "http://1.2.3.4/?get=jdata"
+METER_URL = "http://1.2.3.4/api/v1/meters/0"
+
+
+def test_ecb1_state_combines_both_endpoints():
+    import asyncio
+
+    s = _GetSession({JDATA_URL: load("ecb1_jdata.json"), METER_URL: load("ecb1_meter.json")})
+    d = asyncio.run(api.async_ecb1_state(s, "1.2.3.4"))
+    assert d["meter_available"] is True and d["power"] == -1640.9
+    assert d["energy_export_total"] > 18000
+
+
+def test_ecb1_state_meter_failure_keeps_jdata():
+    import asyncio
+
+    for meter in (404, {"unexpected": 1}):
+        s = _GetSession({JDATA_URL: load("ecb1_jdata.json"), METER_URL: meter})
+        d = asyncio.run(api.async_ecb1_state(s, "1.2.3.4"))
+        assert d["meter_available"] is False and d["meter_error"]
+        assert d["power"] == -1640.9 and "voltage_l1" not in d
+
+
+def test_ecb1_state_jdata_failure_raises():
+    import asyncio
+
+    s = _GetSession({JDATA_URL: 500, METER_URL: load("ecb1_meter.json")})
+    try:
+        asyncio.run(api.async_ecb1_state(s, "1.2.3.4"))
+    except api.SaliaError:
+        return
+    raise AssertionError("expected SaliaError")

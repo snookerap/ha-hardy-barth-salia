@@ -210,6 +210,78 @@
       },
       "charge_current_l3": {
         "name": "Ladestrom L3"
+      },
+      "energy_import_total": {
+        "name": "Bezug gesamt"
+      },
+      "energy_export_total": {
+        "name": "Einspeisung gesamt"
+      },
+      "power_import": {
+        "name": "Bezugsleistung"
+      },
+      "power_export": {
+        "name": "Einspeiseleistung"
+      },
+      "meter_serial": {
+        "name": "Zähler-Seriennummer"
+      },
+      "meter_name": {
+        "name": "Zählername"
+      },
+      "energy_import_l1": {
+        "name": "Bezug L1"
+      },
+      "energy_export_l1": {
+        "name": "Einspeisung L1"
+      },
+      "power_import_l1": {
+        "name": "Bezugsleistung L1"
+      },
+      "power_export_l1": {
+        "name": "Einspeiseleistung L1"
+      },
+      "meter_current_l1": {
+        "name": "Zählerstrom L1"
+      },
+      "power_factor_l1": {
+        "name": "Leistungsfaktor L1"
+      },
+      "energy_import_l2": {
+        "name": "Bezug L2"
+      },
+      "energy_export_l2": {
+        "name": "Einspeisung L2"
+      },
+      "power_import_l2": {
+        "name": "Bezugsleistung L2"
+      },
+      "power_export_l2": {
+        "name": "Einspeiseleistung L2"
+      },
+      "meter_current_l2": {
+        "name": "Zählerstrom L2"
+      },
+      "power_factor_l2": {
+        "name": "Leistungsfaktor L2"
+      },
+      "energy_import_l3": {
+        "name": "Bezug L3"
+      },
+      "energy_export_l3": {
+        "name": "Einspeisung L3"
+      },
+      "power_import_l3": {
+        "name": "Bezugsleistung L3"
+      },
+      "power_export_l3": {
+        "name": "Einspeiseleistung L3"
+      },
+      "meter_current_l3": {
+        "name": "Zählerstrom L3"
+      },
+      "power_factor_l3": {
+        "name": "Leistungsfaktor L3"
       }
     },
     "binary_sensor": {
